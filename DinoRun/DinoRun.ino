@@ -1,0 +1,392 @@
+ #include <FastLED.h> // Includes the FastLED library to interact with the WS2812B LED strips
+// If wanted, can use different types of LED strips, provided they are supported by FastLED, and you edit the type of strip in the code:
+
+#define STRIP_TYPE WS2812B // The type of LED strip. 
+// MUST be supported by FastLED
+
+#define NUM_LEDS 60 // Assumes all LED strips have the same # of LEDS
+#define NUM_STRIPS 5 // REQUIRES 5 strips to work, unless many changes made
+#define LETTER_WIDTH 4 // for displayWords() DO NOT CHANGE
+#define WORD_COLOR 0xFF2200 // for displayWords() // use HEX ex:B59DF8
+#define WORDDELAY 750 // for displayWords() in ms
+
+int brightness 50 // 0-255
+
+// The LED strip pins
+#define LEDPIN1 8
+#define LEDPIN2 7
+#define LEDPIN3 6
+#define LEDPIN4 5
+#define LEDPIN5 4
+
+int Xpin=A0; // Joystick X Pin
+int Ypin=A1; // Joystick Y Pin
+int Spin=2; // Joystick switch pin
+int Xval; // Joystick X Value
+int Yval; // Joystick Y Value
+int Sval; // Joystick switch state value
+
+// Creates an array containing the LED strips and the LEDs per strip
+CRGB leds[NUM_STRIPS][NUM_LEDS]; 
+
+void setup() {
+  // Adds the 5 LED strips to FastLED
+  FastLED.addLeds<STRIP_TYPE, LEDPIN1, GRB> (leds[0],NUM_LEDS);
+  FastLED.addLeds<STRIP_TYPE, LEDPIN2, GRB> (leds[1],NUM_LEDS);
+  FastLED.addLeds<STRIP_TYPE, LEDPIN3, GRB> (leds[2],NUM_LEDS);
+  FastLED.addLeds<STRIP_TYPE, LEDPIN4, GRB> (leds[3],NUM_LEDS);
+  FastLED.addLeds<STRIP_TYPE, LEDPIN5, GRB> (leds[4],NUM_LEDS);
+
+  FastLED.setBrightness(brightness);
+  pinMode (Xpin, INPUT); // Sets the Xpin input on the arduino to input
+  pinMode (Ypin, INPUT); // for the Ypin
+  pinMode (Spin, INPUT); // for the Switch state
+  digitalWrite(Spin, HIGH);
+  Serial.begin(9600);
+}
+
+void readAndPrint(){ // For Joystick Values
+  Xval=analogRead(Xpin);
+  Yval=analogRead(Ypin);
+  Sval=digitalRead(Spin);
+  Serial.print("X Value = ");
+  Serial.print(Xval);
+  Serial.print(", Y Value = ");
+  Serial.print(Yval);
+  Serial.print(", Switch State is ");
+  Serial.println(Sval);
+}
+
+void loop() {
+
+}
+
+void displayWords() {
+
+  // Put the words to display in seperate strings like {"Happy", "Halloween!", ""} 
+  char wordarray[4][50] = {"DINO","RUN!", " "};
+  int numwords = 3; /* KEEP THIS ACCURATE!!!! */
+  int position = 0;
+  int hue=0;
+  blankOut();
+
+  for (int i=0; i<numwords; i++) {
+    // Serial.println(i);
+    position = led_word(wordarray[i],strlen(wordarray[i]), position, WORD_COLOR);
+    delay(WORDDELAY);
+  }
+}
+
+int charToAlphabetIndex(char mChar) {
+    if (mChar >= 'A' && mChar <= 'Z') {
+        // Convert uppercase letter to index 0-25 
+        return mChar - 'A';
+    } else if (mChar >= 'a' && mChar <= 'z') {
+        // Convert lowercase letter to index 0-25
+        return mChar - 'a';
+    } else {
+        // Handle non-alphabet characters (optional)
+        return -1; // Return -1 for non-alphabet characters
+    }
+}
+
+void led_letter(char mChar, int mStartLED, CRGB mColor) {
+  int pling[NUM_STRIPS] = {1,1,1,0,1};
+  if (mChar == '!') {
+    for (int i=0;i<NUM_STRIPS; i++) {
+          leds[i][mStartLED].red = pling[i] * mColor.red;
+          leds[i][mStartLED].green = pling[i] * mColor.green;
+          leds[i][mStartLED].blue = pling[i] * mColor.blue;
+      
+    }
+  }
+  else {
+    int charidx = charToAlphabetIndex(mChar);
+    if (charidx != -1)
+    {
+      // Define the alphabet as a 3D array with 26 letters (5x4 for each letter)
+      int alphabet[26][NUM_STRIPS][4] = {
+          // A
+          {{0, 1, 1, 0},
+          {1, 0, 0, 1},
+          {1, 1, 1, 1},
+          {1, 0, 0, 1},
+          {1, 0, 0, 1}},
+          
+          // B
+          {{1, 1, 1, 0},
+          {1, 0, 0, 1},
+          {1, 1, 1, 0},
+          {1, 0, 0, 1},
+          {1, 1, 1, 0}},
+          
+          // C
+          {{0, 1, 1, 1},
+          {1, 0, 0, 0},
+          {1, 0, 0, 0},
+          {1, 0, 0, 0},
+          {0, 1, 1, 1}},
+          
+          // D
+          {{1, 1, 1, 0},
+          {1, 0, 0, 1},
+          {1, 0, 0, 1},
+          {1, 0, 0, 1},
+          {1, 1, 1, 0}},
+          
+          // E
+          {{1, 1, 1, 1},
+          {1, 0, 0, 0},
+          {1, 1, 1, 0},
+          {1, 0, 0, 0},
+          {1, 1, 1, 1}},
+          
+          // F
+          {{1, 1, 1, 1},
+          {1, 0, 0, 0},
+          {1, 1, 1, 0},
+          {1, 0, 0, 0},
+          {1, 0, 0, 0}},
+          
+          // G
+          {{0, 1, 1, 1},
+          {1, 0, 0, 0},
+          {1, 0, 1, 1},
+          {1, 0, 0, 1},
+          {0, 1, 1, 1}},
+          
+          // H
+          {{1, 0, 0, 1},
+          {1, 0, 0, 1},
+          {1, 1, 1, 1},
+          {1, 0, 0, 1},
+          {1, 0, 0, 1}},
+          
+          // I
+          {{1, 1, 1, 1},
+          {0, 0, 1, 0},
+          {0, 0, 1, 0},
+          {0, 0, 1, 0},
+          {1, 1, 1, 1}},
+          
+          // J
+          {{0, 0, 1, 1},
+          {0, 0, 0, 1},
+          {0, 0, 0, 1},
+          {1, 0, 0, 1},
+          {0, 1, 1, 0}},
+          
+          // K
+          {{1, 0, 0, 1},
+          {1, 0, 1, 0},
+          {1, 1, 0, 0},
+          {1, 0, 1, 0},
+          {1, 0, 0, 1}},
+          
+          // L
+          {{1, 0, 0, 0},
+          {1, 0, 0, 0},
+          {1, 0, 0, 0},
+          {1, 0, 0, 0},
+          {1, 1, 1, 1}},
+          
+          // M
+          {{1, 0, 0, 1},
+          {1, 1, 1, 1},
+          {1, 0, 0, 1},
+          {1, 0, 0, 1},
+          {1, 0, 0, 1}},
+          
+          // N
+          {{1, 0, 0, 1},
+          {1, 1, 0, 1},
+          {1, 0, 1, 1},
+          {1, 0, 0, 1},
+          {1, 0, 0, 1}},
+          
+          // O
+          {{0, 1, 1, 0},
+          {1, 0, 0, 1},
+          {1, 0, 0, 1},
+          {1, 0, 0, 1},
+          {0, 1, 1, 0}},
+          
+          // P
+          {{1, 1, 1, 0},
+          {1, 0, 0, 1},
+          {1, 1, 1, 0},
+          {1, 0, 0, 0},
+          {1, 0, 0, 0}},
+          
+          // Q
+          {{0, 1, 1, 0},
+          {1, 0, 0, 1},
+          {1, 0, 0, 1},
+          {1, 0, 1, 1},
+          {0, 1, 1, 1}},
+          
+          // R
+          {{1, 1, 1, 0},
+          {1, 0, 0, 1},
+          {1, 1, 1, 0},
+          {1, 0, 1, 0},
+          {1, 0, 0, 1}},
+          
+          // S
+          {{0, 1, 1, 1},
+          {1, 0, 0, 0},
+          {0, 1, 1, 0},
+          {0, 0, 0, 1},
+          {1, 1, 1, 0}},
+          
+          // T
+          {{1, 1, 1, 1},
+          {0, 0, 1, 0},
+          {0, 0, 1, 0},
+          {0, 0, 1, 0},
+          {0, 0, 1, 0}},
+          
+          // U
+          {{1, 0, 0, 1},
+          {1, 0, 0, 1},
+          {1, 0, 0, 1},
+          {1, 0, 0, 1},
+          {0, 1, 1, 0}},
+          
+          // V
+          {{1, 0, 0, 1},
+          {1, 0, 0, 1},
+          {1, 0, 0, 1},
+          {0, 1, 1, 0},
+          {0, 1, 1, 0}},
+          
+          // W
+          {{1, 0, 0, 1},
+          {1, 0, 0, 1},
+          {1, 0, 0, 1},
+          {1, 1, 1, 1},
+          {1, 0, 0, 1}},
+          
+          // X
+          {{1, 0, 0, 1},
+          {0, 1, 1, 0},
+          {0, 1, 1, 0},
+          {1, 0, 0, 1},
+          {1, 0, 0, 1}},
+          
+          // Y
+          {{1, 0, 0, 1},
+          {0, 1, 1, 0},
+          {0, 1, 1, 0},
+          {0, 0, 1, 0},
+          {0, 0, 1, 0}},
+          
+          // Z
+          {{1, 1, 1, 1},
+          {0, 0, 0, 1},
+          {0, 1, 1, 0},
+          {1, 0, 0, 0},
+          {1, 1, 1, 1}}
+      };
+
+      for (int i=0;i<NUM_STRIPS; i++) {
+        for (int j=0; j<4; j++) {
+            leds[i][mStartLED+j].red = alphabet[charidx][i][j] * mColor.red;
+            leds[i][mStartLED+j].green = alphabet[charidx][i][j] * mColor.green;
+            leds[i][mStartLED+j].blue = alphabet[charidx][i][j] * mColor.blue;
+        }
+      }
+    }
+    else {
+      // invalid input. Do nothing
+      Serial.print("Invalid letter:");
+      Serial.printLN(mChar);
+      true;
+    }
+  }
+}
+
+int led_word(char* mStr, int mStrLen, int mStartLED, CRGB mColor) {
+  int letter = 0;
+  int nextLED = mStartLED;
+  Serial.println("Starting led_word");
+
+  if (mStartLED + (mStrLen*(LETTER_WIDTH+1)) > NUM_LEDS) {
+    if (mStrLen*(LETTER_WIDTH+1) > NUM_LEDS)
+    {
+      char lstr[200] = "";
+      sprintf(lstr, "This word is too long: %s", mStr);
+      Serial.println("Error");
+      Serial.println(lstr);
+      return -1;
+      // Breaks here.
+    }
+    else
+    {
+      // delay(WORDDELAY);
+      nextLED = 0;
+      blankOut();
+    }
+  }
+  
+  while (letter < mStrLen){
+    led_letter(mStr[letter], nextLED, mColor);
+    letter++;
+    nextLED += LETTER_WIDTH+1;
+  }
+
+  FastLED.show();
+  Serial.println(nextLED+4);
+  return nextLED+4; // add extra space for the between word space.
+}
+
+void blankOut (){
+  for (int i=0; i<NUM_STRIPS; i++)
+  {
+    for (int j=0;j<NUM_LEDS;j++) {
+      leds[i][j] = CRGB::Black;
+    }
+  }
+  FastLED.show();
+}
+
+
+#include <FastLED.h>
+
+void draw() {
+  // put your main code here, to run repeatedly:
+  int x=0;
+  CRGBPalette16 myPalette;
+  myPalette = RainbowStripesColors_p;
+  uint8_t index = 100/* any value 0-255 */;
+
+  while (true){
+    leds[x] = ColorFromPalette(myPalette, index);
+    FastLED.show();
+    readAndPrint();
+    if (x<-1){
+      x=59;
+      leds[x] = ColorFromPalette(myPalette, index);
+    }
+    if (x>60){
+      x=0;
+      leds[x] = ColorFromPalette(myPalette, index);
+    }
+    if (Yval>850) {
+      //leds[x] = CRGB::Black;
+      //FastLED.show();
+      x--;
+    }
+    if (Yval<150) {
+      //leds[x] = CRGB::Black;
+      //FastLED.show();
+      x++;
+    }
+    if (Xval>850) {
+      index+=3;
+    }
+    if (Xval<150) {
+      index-=3;
+    }
+  }
+}
