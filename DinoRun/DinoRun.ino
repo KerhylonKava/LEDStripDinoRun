@@ -1,6 +1,11 @@
  #include <FastLED.h> // Includes the FastLED library to interact with the WS2812B LED strips
 // If wanted, can use different types of LED strips, provided they are supported by FastLED, and you edit the type of strip in the code:
 
+/* TODO
+* Edit led_letter(char mChar, int mStartLED, CRGB mColor) so you can set the LED directly to mColor instead of setting the red, green, and blue individually
+* 
+*/
+
 #define STRIP_TYPE WS2812B // The type of LED strip. 
 // MUST be supported by FastLED
 
@@ -19,9 +24,9 @@ int brightness 50 // 0-255
 #define LEDPIN4 5
 #define LEDPIN5 4
 
-int Xpin=A0; // Joystick X Pin
-int Ypin=A1; // Joystick Y Pin
-int Spin=2; // Joystick switch pin
+#define Xpin A0 // Joystick X Pin
+#define Ypin A1 // Joystick Y Pin
+#define Spin 2 // Joystick switch pin
 int Xval; // Joystick X Value
 int Yval; // Joystick Y Value
 int Sval; // Joystick switch state value
@@ -45,20 +50,8 @@ void setup() {
   Serial.begin(9600);
 }
 
-void readAndPrint(){ // For Joystick Values
-  Xval=analogRead(Xpin);
-  Yval=analogRead(Ypin);
-  Sval=digitalRead(Spin);
-  Serial.print("X Value = ");
-  Serial.print(Xval);
-  Serial.print(", Y Value = ");
-  Serial.print(Yval);
-  Serial.print(", Switch State is ");
-  Serial.println(Sval);
-}
-
 void loop() {
-
+  draw();
 }
 
 void displayWords() {
@@ -67,7 +60,6 @@ void displayWords() {
   char wordarray[4][50] = {"DINO","RUN!", " "};
   int numwords = 3; /* KEEP THIS ACCURATE!!!! */
   int position = 0;
-  int hue=0;
   blankOut();
 
   for (int i=0; i<numwords; i++) {
@@ -91,13 +83,12 @@ int charToAlphabetIndex(char mChar) {
 }
 
 void led_letter(char mChar, int mStartLED, CRGB mColor) {
-  int pling[NUM_STRIPS] = {1,1,1,0,1};
+  int pling[NUM_STRIPS] = {1,1,1,0,1}; // TODO: Figure out whats going on here
   if (mChar == '!') {
     for (int i=0;i<NUM_STRIPS; i++) {
-          leds[i][mStartLED].red = pling[i] * mColor.red;
-          leds[i][mStartLED].green = pling[i] * mColor.green;
-          leds[i][mStartLED].blue = pling[i] * mColor.blue;
-      
+      leds[i][mStartLED].red = pling[i] * mColor.red; // the red component of WORD_COLOR
+      leds[i][mStartLED].green = pling[i] * mColor.green; // green component of WORD_COLOR
+      leds[i][mStartLED].blue = pling[i] * mColor.blue; // blue component of WORD_COLOR
     }
   }
   else {
@@ -299,7 +290,7 @@ void led_letter(char mChar, int mStartLED, CRGB mColor) {
     }
     else {
       // invalid input. Do nothing
-      Serial.print("Invalid letter:");
+      Serial.print("Invalid character:");
       Serial.printLN(mChar);
       true;
     }
@@ -350,43 +341,77 @@ void blankOut (){
   FastLED.show();
 }
 
+void readAndPrint(){ // For Joystick Values
+  Xval=analogRead(Ypin); // Ypin reads left/right (assuming pins oriented down) 
+  //so swapped for normal coodrinate plane
+  Yval=analogRead(Xpin); // Xpin reads up/down
+  Sval=digitalRead(Spin);
+  Serial.print("X Value = ");
+  Serial.print(Xval);
+  Serial.print(", Y Value = ");
+  Serial.print(Yval);
+  Serial.print(", Switch State is ");
+  Serial.println(Sval); // Sval == 1 means not pressed, == 0 means pressed
+}
 
-#include <FastLED.h>
-
-void draw() {
-  // put your main code here, to run repeatedly:
+void draw() { //put in loop() to be able to draw using a joystick!
+  // a function to
   int x=0;
+  int y=0;
   CRGBPalette16 myPalette;
   myPalette = RainbowStripesColors_p;
-  uint8_t index = 100/* any value 0-255 */;
+  uint8_t index = 100; //the starting pallete color; 0-255
 
   while (true){
-    leds[x] = ColorFromPalette(myPalette, index);
+    leds[y][x] = ColorFromPalette(myPalette, index);
+    //leds[x] = ColorFromPalette(myPalette, index);
     FastLED.show();
     readAndPrint();
-    if (x<-1){
-      x=59;
-      leds[x] = ColorFromPalette(myPalette, index);
+
+    //if x coord is < 0, sets it to NUM_LEDS (so it wraps around)
+    if (x <- 1){
+      x = NUM_LEDS;
+      //leds[x] = ColorFromPalette(myPalette, index); // not sure if needed
     }
-    if (x>60){
-      x=0;
-      leds[x] = ColorFromPalette(myPalette, index);
+    //if x coord is > NUM_LEDS, sets it to 0 (back to the start)
+    if (x > 60){
+      x = 0;
+      //leds[x] = ColorFromPalette(myPalette, index); // not sure this is needed
     }
-    if (Yval>850) {
+
+    //if the x value of the joystick is > 850 (to the right), increases x
+    //so the drawn pixel also moves to the right
+    if (Xval > 850) {
+      x++;
+      //maybe need, if so, add to other x/y if statements
       //leds[x] = CRGB::Black;
       //FastLED.show();
+    }
+
+    //if the x value of the joystick is < 150 (left), decreases x
+    if (Xval < 150) {
       x--;
     }
-    if (Yval<150) {
-      //leds[x] = CRGB::Black;
-      //FastLED.show();
-      x++;
+
+    //y value of joystick > 850 (up) & Sval == 1 (not pressed), increases y
+    //so the drawn pixel moves up
+    if (Yval > 850 && Sval == 1) {
+      y++;
     }
-    if (Xval>850) {
-      index+=3;
+
+    //y value of joystick < 150 (down) & Sval == 1, decreases y
+    if (Yval < 150 && Sval == 1) {
+      y--;
     }
-    if (Xval<150) {
-      index-=3;
+
+    //y value of joystick > 850 (up) & Sval == 0 (pressed), advances color index
+    if (Yval > 850 && Sval == 0) {
+      index += 1;
+    }
+
+    //y value of joystick < 150 (down) & Sval == 0, retreats color index
+    if (Yval < 150 && Sval == 0) {
+      index -= 1;
     }
   }
 }
