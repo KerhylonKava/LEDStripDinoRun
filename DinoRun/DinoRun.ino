@@ -12,17 +12,18 @@
 #define NUM_LEDS 60 // Assumes all LED strips have the same # of LEDS
 #define NUM_STRIPS 5 // REQUIRES 5 strips to work, unless many changes made
 #define LETTER_WIDTH 4 // for displayWords() DO NOT CHANGE
-#define WORD_COLOR 0xFF2200 // for displayWords() // use HEX ex:B59DF8
+#define WORD_COLOR 0x280945 // for displayWords() // use HEX ex:280945
+//https://htmlcolorcodes.com/color-picker/ is a good site to find color hex codes
 #define WORDDELAY 750 // for displayWords() in ms
 
-int brightness 50 // 0-255
+int brightness = 25; // 0-255
 
 // The LED strip pins
-#define LEDPIN1 8
+#define LEDPIN1 8 //TOP
 #define LEDPIN2 7
 #define LEDPIN3 6
 #define LEDPIN4 5
-#define LEDPIN5 4
+#define LEDPIN5 4 
 
 #define Xpin A0 // Joystick X Pin
 #define Ypin A1 // Joystick Y Pin
@@ -51,14 +52,15 @@ void setup() {
 }
 
 void loop() {
-  draw();
+  displayWords();
 }
 
-void displayWords() {
+void displayWords() { // Put this in loop if you want it to run continuously
+  //TODO: make it so you can put a string into the displayWords() func, and have it parse (maybe replace wordarray with a string that is parsed through so led_word recieves the current word)
 
   // Put the words to display in seperate strings like {"Happy", "Halloween!", ""} 
-  char wordarray[4][50] = {"DINO","RUN!", " "};
-  int numwords = 3; /* KEEP THIS ACCURATE!!!! */
+  char wordarray[4][50] = {"DINO Run!", "Wooooo", "yeawh", "aha"};
+  int numwords = 4; /* KEEP THIS ACCURATE!!!! */
   int position = 0;
   blankOut();
 
@@ -290,8 +292,10 @@ void led_letter(char mChar, int mStartLED, CRGB mColor) {
     }
     else {
       // invalid input. Do nothing
+      /* not really needed
       Serial.print("Invalid character:");
-      Serial.printLN(mChar);
+      Serial.println(mChar);
+      */
       true;
     }
   }
@@ -341,11 +345,14 @@ void blankOut (){
   FastLED.show();
 }
 
-void readAndPrint(){ // For Joystick Values
+void readJoystick(){ // For Joystick Values
   Xval=analogRead(Ypin); // Ypin reads left/right (assuming pins oriented down) 
   //so swapped for normal coodrinate plane
   Yval=analogRead(Xpin); // Xpin reads up/down
   Sval=digitalRead(Spin);
+}
+
+void printJoystick(){ // For Joystick Values
   Serial.print("X Value = ");
   Serial.print(Xval);
   Serial.print(", Y Value = ");
@@ -360,32 +367,43 @@ void draw() { //put in loop() to be able to draw using a joystick!
   int y=0;
   CRGBPalette16 myPalette;
   myPalette = RainbowStripesColors_p;
-  uint8_t index = 100; //the starting pallete color; 0-255
+  uint8_t index = 200; //the starting pallete color; 0-255
+  Serial.print("Reset. Y = ");
+  Serial.println(y);
+  
 
   while (true){
-    leds[y][x] = ColorFromPalette(myPalette, index);
-    //leds[x] = ColorFromPalette(myPalette, index);
-    FastLED.show();
-    readAndPrint();
 
-    //if x coord is < 0, sets it to NUM_LEDS (so it wraps around)
-    if (x <- 1){
-      x = NUM_LEDS;
-      //leds[x] = ColorFromPalette(myPalette, index); // not sure if needed
+    if (!(y<5 && y>=0)) {
+      Serial.print("Y out of bounds! Y == ");
+      Serial.println(y);
     }
-    //if x coord is > NUM_LEDS, sets it to 0 (back to the start)
-    if (x > 60){
-      x = 0;
-      //leds[x] = ColorFromPalette(myPalette, index); // not sure this is needed
+
+    if (!(x<60 && x>=0)) {
+      Serial.print("X out of bounds! X == ");
+      Serial.println(x);
     }
+    // At start of loop, 0<=y<=4
+    // Overall process is:
+    // 1. Turn on LED
+    // 2. Listen to Joystick
+    // 3. Modify x, y and index - while ensuring start of loop conditions are met.
+
+    leds[y][x] = ColorFromPalette(myPalette, index);
+    FastLED.show();
+
+    readJoystick();
+
+    /*
+    if (Sval == 0) {
+
+    }
+    */
 
     //if the x value of the joystick is > 850 (to the right), increases x
     //so the drawn pixel also moves to the right
     if (Xval > 850) {
       x++;
-      //maybe need, if so, add to other x/y if statements
-      //leds[x] = CRGB::Black;
-      //FastLED.show();
     }
 
     //if the x value of the joystick is < 150 (left), decreases x
@@ -393,25 +411,56 @@ void draw() { //put in loop() to be able to draw using a joystick!
       x--;
     }
 
-    //y value of joystick > 850 (up) & Sval == 1 (not pressed), increases y
-    //so the drawn pixel moves up
+    //if the y value of the joystick is > 850 (to the up), increases y
+    //so the drawn pixel also moves to the right
     if (Yval > 850 && Sval == 1) {
       y++;
     }
 
-    //y value of joystick < 150 (down) & Sval == 1, decreases y
+    //if the y value of the joystick is < 150 (down), decreases y
     if (Yval < 150 && Sval == 1) {
       y--;
     }
 
-    //y value of joystick > 850 (up) & Sval == 0 (pressed), advances color index
+    //if the y value of the joystick is > 850 (to the up), increases y
+    //so the drawn pixel also moves to the right
     if (Yval > 850 && Sval == 0) {
-      index += 1;
+      index++;
     }
 
-    //y value of joystick < 150 (down) & Sval == 0, retreats color index
+    //if the y value of the joystick is < 150 (down), decreases y
     if (Yval < 150 && Sval == 0) {
-      index -= 1;
+      index--;
     }
+
+    //if x coord is < 0, sets it to NUM_LEDS (so it wraps around)
+    if (x <= -1){
+      x = NUM_LEDS-1;
+      Serial.println("wrap left");
+    }
+
+    //if x coord is > NUM_LEDS, sets it to 0 (back to the start)
+    if (x >= NUM_LEDS){
+      x = 0;
+      Serial.println("wrap right");
+    }
+
+    //if y coord is < 0, sets it to NUM_LEDS (so it wraps around)
+    if (y <= -1){
+      //Serial.print("Y before top wrap is... ");
+      //Serial.println(y);
+      y = NUM_STRIPS-1;
+      Serial.println("wrap top");
+      //Serial.print("Y after top wrap is... ");
+      //Serial.println(y);
+    }
+
+    //if y coord is > NUM_STRIPS, sets it to 0 (back to the start)
+    if (y >= NUM_STRIPS){
+      y = 0;
+      Serial.println("wrap under");
+    }
+
+    delay(75);
   }
 }
