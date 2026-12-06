@@ -14,7 +14,7 @@
 #define LETTER_WIDTH 4 // for displayWords() DO NOT CHANGE
 #define WORD_COLOR 0x280945 // for displayWords() // use HEX ex:280945
 //https://htmlcolorcodes.com/color-picker/ is a good site to find color hex codes
-#define WORDDELAY 750 // for displayWords() in ms
+#define WORDDELAY 1000 // for displayWords() in ms
 
 int brightness = 25; // 0-255
 
@@ -52,23 +52,38 @@ void setup() {
 }
 
 void loop() {
-  displayWords();
+  displayWords("Huzzah!!!");
+  displayWords("It works!");
 }
 
-void displayWords() { // Put this in loop if you want it to run continuously
+void displayWords(String words) { // Put this in loop if you want it to run continuously
   //TODO: make it so you can put a string into the displayWords() func, and have it parse (maybe replace wordarray with a string that is parsed through so led_word recieves the current word)
 
-  // Put the words to display in seperate strings like {"Happy", "Halloween!", ""} 
-  char wordarray[4][50] = {"DINO Run!", "Wooooo", "yeawh", "aha"};
-  int numwords = 4; /* KEEP THIS ACCURATE!!!! */
+  Serial.print("the words are: ");
+  Serial.println(words);
   int position = 0;
   blankOut();
 
-  for (int i=0; i<numwords; i++) {
-    // Serial.println(i);
-    position = led_word(wordarray[i],strlen(wordarray[i]), position, WORD_COLOR);
+
+  int startSpace = 0;
+  String currWord = "";
+  while (true) {
+    Serial.print("the current word is ");
+    currWord = words.substring(startSpace, words.indexOf(" ", startSpace));
+    Serial.println(currWord);
+
+    Serial.print("Position is ");
+    Serial.println(position);
+
+    position = led_word(currWord, currWord.length(), position, WORD_COLOR);
     delay(WORDDELAY);
+
+    if (words.indexOf(" ", startSpace) == -1) {
+      break;
+    }
+    startSpace = words.indexOf(" ", startSpace + 1) + 1;
   }
+
 }
 
 int charToAlphabetIndex(char mChar) {
@@ -85,7 +100,7 @@ int charToAlphabetIndex(char mChar) {
 }
 
 void led_letter(char mChar, int mStartLED, CRGB mColor) {
-  int pling[NUM_STRIPS] = {1,1,1,0,1}; // TODO: Figure out whats going on here
+  int pling[NUM_STRIPS] = {1,1,1,0,1}; // The lights to light if an ! is to be displayed
   if (mChar == '!') {
     for (int i=0;i<NUM_STRIPS; i++) {
       leds[i][mStartLED].red = pling[i] * mColor.red; // the red component of WORD_COLOR
@@ -301,7 +316,7 @@ void led_letter(char mChar, int mStartLED, CRGB mColor) {
   }
 }
 
-int led_word(char* mStr, int mStrLen, int mStartLED, CRGB mColor) {
+int led_word(String mStr, int mStrLen, int mStartLED, CRGB mColor) {
   int letter = 0;
   int nextLED = mStartLED;
   Serial.println("Starting led_word");
@@ -331,7 +346,7 @@ int led_word(char* mStr, int mStrLen, int mStartLED, CRGB mColor) {
   }
 
   FastLED.show();
-  Serial.println(nextLED+4);
+  //Serial.println(nextLED+4);
   return nextLED+4; // add extra space for the between word space.
 }
 
@@ -367,7 +382,7 @@ void draw() { //put in loop() to be able to draw using a joystick!
   int y=0;
   CRGBPalette16 myPalette;
   myPalette = RainbowStripesColors_p;
-  uint8_t index = 200; //the starting pallete color; 0-255
+  uint8_t index = 200; //the starting color index for the palette; 0-255
   Serial.print("Reset. Y = ");
   Serial.println(y);
   
@@ -394,6 +409,15 @@ void draw() { //put in loop() to be able to draw using a joystick!
 
     readJoystick();
 
+    /* // Uncomment if you want current LED to blink. However, it reduces the responsiveness of the joystick
+    if (!(Xval>850||Xval<150||Yval>850||Yval<150)) {
+      blink(y,x, index, 125);
+    }
+    else {
+      blink(y,x,index, 75);
+    }
+    */
+
     /*
     if (Sval == 0) {
 
@@ -413,24 +437,18 @@ void draw() { //put in loop() to be able to draw using a joystick!
 
     //if the y value of the joystick is > 850 (to the up), increases y
     //so the drawn pixel also moves to the right
-    if (Yval > 850 && Sval == 1) {
-      y++;
-    }
-
-    //if the y value of the joystick is < 150 (down), decreases y
-    if (Yval < 150 && Sval == 1) {
+    if (Yval > 850) {
       y--;
     }
 
-    //if the y value of the joystick is > 850 (to the up), increases y
-    //so the drawn pixel also moves to the right
-    if (Yval > 850 && Sval == 0) {
-      index++;
+    //if the y value of the joystick is < 150 (down), decreases y
+    if (Yval < 150) {
+      y++;
     }
 
-    //if the y value of the joystick is < 150 (down), decreases y
-    if (Yval < 150 && Sval == 0) {
-      index--;
+    //if the joystick is pressed, advances the color palette index
+    if (Sval == 0) {
+      index++;
     }
 
     //if x coord is < 0, sets it to NUM_LEDS (so it wraps around)
@@ -463,4 +481,15 @@ void draw() { //put in loop() to be able to draw using a joystick!
 
     delay(75);
   }
+}
+
+void blink(int y, int x, int index, int delayms) {
+  CRGBPalette16 myPalette;
+  myPalette = RainbowStripesColors_p;
+  leds[y][x] = CRGB::Black;
+  FastLED.show();
+  delay(delayms);
+  leds[y][x] = ColorFromPalette(myPalette, index);
+  FastLED.show();
+  delay(delayms);
 }
