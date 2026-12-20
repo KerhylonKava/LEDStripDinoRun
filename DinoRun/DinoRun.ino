@@ -14,9 +14,9 @@
 #define LETTER_WIDTH 4 // for displayWords() DO NOT CHANGE
 #define WORD_COLOR 0x280945 // for displayWords() // use HEX ex:280945
 //https://htmlcolorcodes.com/color-picker/ is a good site to find color hex codes
-#define WORDDELAY 1000 // for displayWords() in ms
+#define WORDDELAY 1500 // for displayWords() in ms
 
-int brightness = 25; // 0-255
+int brightness = 50; // 0-255
 
 // The LED strip pins
 #define LEDPIN1 8 //TOP
@@ -52,8 +52,16 @@ void setup() {
 }
 
 void loop() {
-  displayWords("Huzzah!!!");
-  displayWords("It works!");
+  /*
+  displayWords("Play Dino Runner");
+  readJoystick();
+  if (Sval == 0) {
+    displayWords("Running . . .")
+  }
+  */
+  //displayWords("Tech! Engineering! Art! Rock!");
+  draw();
+  
 }
 
 void displayWords(String words) { // Put this in loop if you want it to run continuously
@@ -388,7 +396,6 @@ void draw() { //put in loop() to be able to draw using a joystick!
   
 
   while (true){
-
     if (!(y<5 && y>=0)) {
       Serial.print("Y out of bounds! Y == ");
       Serial.println(y);
@@ -409,14 +416,16 @@ void draw() { //put in loop() to be able to draw using a joystick!
 
     readJoystick();
 
-    /* // Uncomment if you want current LED to blink. However, it reduces the responsiveness of the joystick
+    // Uncomment if you want current LED to blink. However, it reduces the responsiveness of the joystick
     if (!(Xval>850||Xval<150||Yval>850||Yval<150)) {
-      blink(y,x, index, 125);
+      blink(y,x, index, 100);
     }
+    /*
     else {
-      blink(y,x,index, 75);
+      blink(y,x,index, 50);
     }
     */
+    
 
     /*
     if (Sval == 0) {
@@ -427,28 +436,28 @@ void draw() { //put in loop() to be able to draw using a joystick!
     //if the x value of the joystick is > 850 (to the right), increases x
     //so the drawn pixel also moves to the right
     if (Xval > 850) {
-      x++;
+      x--;
     }
 
     //if the x value of the joystick is < 150 (left), decreases x
     if (Xval < 150) {
-      x--;
+      x++;
     }
 
     //if the y value of the joystick is > 850 (to the up), increases y
     //so the drawn pixel also moves to the right
     if (Yval > 850) {
-      y--;
+      y++;
     }
 
     //if the y value of the joystick is < 150 (down), decreases y
     if (Yval < 150) {
-      y++;
+      y--;
     }
 
     //if the joystick is pressed, advances the color palette index
     if (Sval == 0) {
-      index++;
+      index += 3;
     }
 
     //if x coord is < 0, sets it to NUM_LEDS (so it wraps around)

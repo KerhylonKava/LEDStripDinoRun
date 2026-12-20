@@ -1,4 +1,9 @@
-# LED Strip Dino Run Journal
+---
+title: "LED Strip Dino Run"
+author: "KerhylonKava"
+description: "5 WS2812B LED strips 60 LEDs in length and a joystick hooked up to an Arduino to play a modified dino runner!"
+created_at: "2026-12-01"
+---
 
 
 **Contents**
